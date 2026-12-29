@@ -1,0 +1,85 @@
+# Unofficial build of this fork: Herdr with backdrop blur, for Linux.
+# A tag `cristal-<version>-<n>` builds it on the oldest Ubuntu we can (its glibc sets
+# how old a distro it runs on), tests it and publishes a release here. Unlike
+# release.yml it doesn't set HERDR_APP_RELEASE: this build never updates itself.
+name: cristal
+
+on:
+  push:
+    tags: ["cristal-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.95.0
+  ZIG_VERSION: 0.16.0
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - name: Version matches the tag
+        if: github.ref_type == 'tag'
+        run: |
+          have=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [[ $GITHUB_REF_NAME =~ ^cristal-"$have"-[0-9]+$ ]] || { echo "tag $GITHUB_REF_NAME but Cargo.toml says $have"; exit 1; }
+      - name: Linux build dependencies
+        timeout-minutes: 10
+        run: |
+          scripts/ci-apt \
+            pkg-config clang libclang-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libvulkan-dev mesa-vulkan-drivers libfontconfig-dev libfreetype-dev
+      - name: Build
+        run: cargo build --release --locked
+      - name: Pack
+        run: |
+          dir=dist/herdr-app; mkdir -p "$dir"
+          cp target/release/herdr-app LICENSE THIRD-PARTY-NOTICES "$dir/"
+          cp assets/icons/herdr-ui-icon-clean.svg "$dir/herdr-app.svg"
+          echo "$GITHUB_REF_NAME" > "$dir/cristal"
+          cp distribution/core-version "$dir/core-version"
+          tar -czf dist/herdr-cristal-linux-x86_64.tar.gz -C dist herdr-app
+          cd dist && sha256sum herdr-cristal-linux-x86_64.tar.gz > herdr-cristal-linux-x86_64.tar.gz.sha256
+      # After packing: the tests build the binary again with other features.
+      - name: Test the blur
+        run: cargo test --release --locked -p herdr-app --test backdrop_blur --test api_lock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: herdr-cristal
+          path: dist/herdr-cristal-*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: herdr-cristal
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/herdr-cristal-* --latest --verify-tag \
+            --title "$GITHUB_REF_NAME (unofficial)" \
+            --notes "Unofficial build of [Herdr](https://github.com/herdrdev/herdr-app) with backdrop blur, for Linux x86_64. Not made or supported by the Herdr team. It never updates itself. What it changes: see CRISTAL.md."
