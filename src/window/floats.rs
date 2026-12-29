@@ -197,7 +197,7 @@ impl AppWindow {
             .relative()
             .when(!empty, |b| {
                 b.py(pad)
-                    .bg(c("popover"))
+                    .map(settings::popover_bg)
                     .border_1()
                     .border_color(c(if drag.is_some() { "accent" } else { "border" }))
                     .rounded(settings::z(12.0))

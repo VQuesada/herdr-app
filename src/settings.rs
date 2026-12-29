@@ -737,8 +737,20 @@ pub fn theme() -> Rc<Theme> {
 const MISSING_COLOR: Hsla = gpui::hsla(0.83, 1.0, 0.5, 1.0);
 
 /// A theme color as GPUI paint (magenta if missing, so mistakes show).
+const POPOVER_BLUR: f32 = 4.0;
+
 pub fn color(name: &str) -> Hsla {
     theme().get(name).and_then(|v| parse_hex(v)).unwrap_or(MISSING_COLOR)
+}
+
+/// The background of what opens over the app. A theme with a see-through `popover`
+/// gets what is under it out of focus, so the text on top stays readable.
+pub fn popover_bg<E: gpui::Styled>(mut el: E) -> E {
+    let color = color("popover");
+    if color.a < 1.0 {
+        el.style().backdrop_blur = Some(z(POPOVER_BLUR).into());
+    }
+    el.bg(color)
 }
 
 /// A theme color name, or a literal `#rrggbb[aa]`.

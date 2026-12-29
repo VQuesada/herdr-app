@@ -1299,6 +1299,8 @@ Rules:
   corners. Give the element a translucent `bg` so the blur shows through.
   Linux only for now; elsewhere it does nothing, so pick a `bg` that reads
   well without it. It blurs the app's own content, not the desktop.
+  A theme whose `popover` has alpha gets this behind menus, dialogs, toasts
+  and floating blocks; a mod in one that paints `t.popover` again adds to it.
 - **Animate natively, never with a timer.** Every redraw of a mod redraws
   the whole window, so `cx.timer.every(90, () => cx.notify())` for a
   spinner costs real battery. Use `.frames(["⠋", "⠙", …], 90)` (shows
