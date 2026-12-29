@@ -912,7 +912,11 @@ pub struct Shadow {
     pub shape_bounds: Bounds<ScaledPixels>,
     pub shape_corner_radii: Corners<ScaledPixels>,
     pub inset: PaddedBool32,
-    pub pad: u32, // align to 8 bytes
+    /// HERDR: blurs what is under the shape instead of painting a shadow. It is a shadow
+    /// so it takes a shadow's place in the paint order: over what it covers, under the
+    /// element's own background. The color's alpha is how much of the blur shows.
+    /// Also aligns the struct to 8 bytes.
+    pub backdrop: PaddedBool32,
 }
 
 impl From<Shadow> for Primitive {

@@ -5161,9 +5161,41 @@ impl Window {
                 shape_bounds,
                 shape_corner_radii: corner_radii.scale(scale_factor),
                 inset: false.into(),
-                pad: 0,
+                backdrop: false.into(),
             });
         }
+    }
+
+    /// HERDR: blurs what is painted so far under a rounded rectangle, as CSS
+    /// `backdrop-filter: blur(radius)` does. Only the wgpu renderer (Linux, web) draws it;
+    /// the Metal and DirectX ones would paint a plain shadow, so nothing is added there.
+    pub fn paint_backdrop_blur(
+        &mut self,
+        bounds: Bounds<Pixels>,
+        corner_radii: Corners<Pixels>,
+        radius: Pixels,
+    ) {
+        self.invalidator.debug_assert_paint();
+        let scale_factor = self.scale_factor();
+        let content_mask = self.snapped_content_mask();
+        let mut color = Hsla::black();
+        color.a = self.element_opacity();
+        let bounds = self.cover_bounds(bounds);
+        if bounds.is_empty() || radius <= Pixels::ZERO || cfg!(any(target_vendor = "apple", windows)) {
+            return;
+        }
+        self.next_frame.scene.insert_primitive(Shadow {
+            order: 0,
+            blur_radius: radius.scale(scale_factor),
+            bounds,
+            content_mask,
+            corner_radii: Corners::default(),
+            color,
+            shape_bounds: bounds,
+            shape_corner_radii: corner_radii.scale(scale_factor),
+            inset: false.into(),
+            backdrop: true.into(),
+        });
     }
 
     /// Paint the inset shadows from `shadows` into the scene at the current z-index. Should
@@ -5206,7 +5238,7 @@ impl Window {
                 shape_bounds: self.cover_bounds(hole),
                 shape_corner_radii: hole_corner_radii.scale(scale_factor),
                 inset: true.into(),
-                pad: 0,
+                backdrop: false.into(),
             });
         }
     }
