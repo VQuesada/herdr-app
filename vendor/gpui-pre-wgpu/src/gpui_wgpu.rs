@@ -1,3 +1,4 @@
+mod backdrop;
 mod colr;
 mod cosmic_text_system;
 mod wgpu_atlas;
