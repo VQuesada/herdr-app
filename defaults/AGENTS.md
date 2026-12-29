@@ -1295,6 +1295,10 @@ Rules:
   running; don't start new long-lived work in `close`. This is best-effort,
   not a guarantee after a crash or forced termination.
 - Use `theme()` colors so the mod follows the user's theme.
+- `.backdrop_blur(8)` blurs what is under an element, inside its rounded
+  corners. Give the element a translucent `bg` so the blur shows through.
+  Linux only for now; elsewhere it does nothing, so pick a `bg` that reads
+  well without it. It blurs the app's own content, not the desktop.
 - **Animate natively, never with a timer.** Every redraw of a mod redraws
   the whole window, so `cx.timer.every(90, () => cx.notify())` for a
   spinner costs real battery. Use `.frames(["⠋", "⠙", …], 90)` (shows

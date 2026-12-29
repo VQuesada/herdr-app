@@ -162,6 +162,10 @@ const PARAM_STYLES: &[(&str, &str)] = &[
         "opacity",
         "Sets the opacity of the element and everything in it, from 0 to 1.",
     ),
+    (
+        "backdrop_blur",
+        "Blurs what is under the element, by this radius (Linux only; nothing elsewhere). Give it a translucent background to see it through.",
+    ),
     // Border and radius — `AbsoluteLength`.
     (
         "border",
@@ -497,6 +501,11 @@ pub fn apply_param(
         // (`"18px"`, `"120%"`) still goes through the ordinary grammar.
         "line_height" => refinement.line_height(line_height(&arg(args, 0, name)?, name)?),
         "opacity" => refinement.opacity(number!()),
+        "backdrop_blur" => {
+            let mut refinement = refinement;
+            refinement.backdrop_blur = Some(absolute!());
+            refinement
+        }
 
         "border" => refinement.border(absolute!()),
         "border_t" => refinement.border_t(absolute!()),
@@ -731,6 +740,17 @@ mod tests {
 
         let expected: Fill = Hsla::from(gpui::rgba(0xff0000ff)).into();
         assert_eq!(styled.background, Some(expected));
+    }
+
+    #[test]
+    fn backdrop_blur_takes_a_length() {
+        let styled = apply_param(
+            "backdrop_blur",
+            &[Bridged::Number(8.)],
+            StyleRefinement::default(),
+        )
+        .unwrap();
+        assert_eq!(styled.backdrop_blur, Some(px(8.).into()));
     }
 
     #[test]

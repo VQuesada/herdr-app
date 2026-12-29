@@ -1364,6 +1364,8 @@ declare module "gpui-kit" {
     // accepts follows its Rust signature, so `.p("auto")` and
     // `.rounded("50%")` are type errors here for the same reason they
     // throw at run time.
+    /** Blurs what is under the element, by this radius. Give it a translucent background to see it through. */
+    backdrop_blur<Self extends Element>(this: Self, value: AbsoluteLength): Self;
     /** Sets the background colour. */
     bg<Self extends Element>(this: Self, value: Color): Self;
     /** Sets the border width on all four sides. Draws nothing without a colour. */
